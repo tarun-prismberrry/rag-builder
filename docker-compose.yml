@@ -1,0 +1,36 @@
+services:
+  rag-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: support_ai_rag_service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8002
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - LOCAL_DATABASE_URL=${LOCAL_DATABASE_URL:-postgresql+asyncpg://app_user:app_pass@host.docker.internal:5433/support_ai_db}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8002:8002"
+    volumes:
+      - rag_hf_cache:/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health/ready"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    networks:
+      - support_ai_network
+
+volumes:
+  rag_hf_cache:
+
+networks:
+  support_ai_network:
+    external: true
+    name: support_ai-backend_default
